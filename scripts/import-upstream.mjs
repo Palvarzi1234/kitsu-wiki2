@@ -2,19 +2,28 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 
-const VERSI = '2026-27'; // rilis terakhir manami-project sebelum diarsipkan
-const URL_DATA = `https://github.com/manami-project/anime-offline-database/releases/download/${VERSI}/anime-offline-database-minified.json`;
+const REPO = 'cedya77/anime-offline-database';
+const ASET = 'anime-offline-database-minified.json';
+// Kosongkan VERSI_UPSTREAM untuk rilis terbaru, atau isi tag untuk mengunci versi
+const PIN = process.env.VERSI_UPSTREAM;
+const token = process.env.GITHUB_TOKEN;
+const api = await fetch(`https://api.github.com/repos/${REPO}/releases/${PIN ? `tags/${PIN}` : 'latest'}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+if (!api.ok) throw new Error(`Gagal membaca rilis: ${api.status}`);
+const rilis = await api.json();
+const aset = rilis.assets.find((x) => x.name === ASET);
+if (!aset) throw new Error(`Berkas ${ASET} tidak ada di rilis ${rilis.tag_name}`);
+const VERSI = rilis.tag_name;
 const FILE = `database/upstream/${VERSI}.json`;
 const HOST = { 'myanimelist.net':'mal', 'anilist.co':'anilist', 'anidb.net':'anidb', 'kitsu.app':'kitsu', 'kitsu.io':'kitsu', 'anime-planet.com':'animeplanet', 'simkl.com':'simkl', 'livechart.me':'livechart', 'anisearch.com':'anisearch', 'animenewsnetwork.com':'ann', 'animecountdown.com':'animecountdown' };
 
 mkdirSync('database/upstream', { recursive: true });
 if (!existsSync(FILE)) {
-  const r = await fetch(URL_DATA);
+  const r = await fetch(aset.browser_download_url);
   if (!r.ok) throw new Error(`Unduhan gagal: ${r.status}`);
   writeFileSync(FILE, Buffer.from(await r.arrayBuffer()));
 }
 const raw = readFileSync(FILE);
-if (createHash('sha256').update(raw).digest('hex') !== '395be786fb2f98f1fca9e963911b9332110098a080e7e2569902bbc5641d1a41') throw new Error('Checksum upstream tidak cocok');
+if (aset.digest && `sha256:${createHash('sha256').update(raw).digest('hex')}` !== aset.digest) throw new Error('Checksum upstream tidak cocok');
 const { data } = JSON.parse(raw);
 const overrides = JSON.parse(readFileSync('database/community/anime-overrides.json'));
 
@@ -47,9 +56,10 @@ list.forEach((a, n) => {
 });
 mkdirSync('public/search', { recursive: true });
 mkdirSync('database/indexes', { recursive: true });
+writeFileSync('database/indexes/versi.txt', VERSI);
 const tulis = (f, v) => writeFileSync(f, JSON.stringify(v));
 tulis('public/search/index.json', list.map((a) => [a.slug, a.title, a.synonyms.join('|'), a.animeSeason?.year ?? '', a.type]));
 tulis('public/search/ids.json', ids);
 tulis('public/search/tags.json', tags);
-tulis('database/indexes/anime.json', list.map(({ relatedAnime, picture, thumbnail, ...a }) => a));
+tulis('database/indexes/anime.json', list.map(({ relatedAnime, thumbnail, ...a }) => a));
 console.log(`${list.length} anime, ${Object.keys(ids).length} ID provider`);

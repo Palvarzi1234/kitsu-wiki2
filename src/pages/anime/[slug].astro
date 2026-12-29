@@ -7,9 +7,14 @@ export function getStaticPaths() {
   return list.slice(0, batas).map((a) => ({ params: { slug: a.slug }, props: { a } }));
 }
 const { a } = Astro.props;
+const versi = readFileSync('database/indexes/versi.txt', 'utf8');
+// Ubah ke false untuk mematikan poster dari dataset
+const POSTER_OTOMATIS = true;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const artikel = Object.entries(import.meta.glob('../../../wiki/anime/*.md', { eager: true })).find(([p]) => p.endsWith(`/${a.slug}.md`))?.[1];
-const { poster, episodes = [], official = [] } = a.over;
+const { episodes = [], official = [] } = a.over;
+const otomatis = POSTER_OTOMATIS && a.picture && !a.picture.includes('no_pic') ? a.picture : undefined;
+const poster = a.over.poster === false ? undefined : a.over.poster ?? otomatis;
 const info = [
   ['Judul', a.title], ['Judul lain', a.synonyms.join(', ')], ['Tipe', a.type], ['Episode', a.episodes || ''], ['Status', a.status],
   ['Musim', [a.animeSeason?.season, a.animeSeason?.year].filter((x) => x && x !== 'UNDEFINED').join(' ')],
@@ -18,7 +23,7 @@ const info = [
 ---
 <Wiki title={a.title}>
   <h1>{a.title}</h1>
-  {poster && <img class="poster" src={poster} alt={`Poster ${a.title}`} />}
+  {poster && <img class="poster" src={poster} alt={`Poster ${a.title}`} loading="lazy" referrerpolicy="no-referrer" />}
   <h2>Sinopsis</h2>
   {artikel ? <artikel.Content /> : <p>Sinopsis belum ditulis.</p>}
   <h2>Informasi</h2>
@@ -32,5 +37,5 @@ const info = [
   {a.related.length > 0 && <><h2>Anime terkait</h2><ul>{a.related.map(([s, t]) => <li><a href={`${base}/anime/${s}/`}>{t}</a></li>)}</ul></>}
   <h2>Referensi</h2>
   <ul>{a.sources.map((u) => <li><a href={u}>{u}</a></li>)}</ul>
-  <p><small>Metadata: manami-project/anime-offline-database 2026-27.</small></p>
+  <p><small>Metadata: cedya77/anime-offline-database {versi}, lanjutan dari manami-project (ODbL 1.0).</small></p>
 </Wiki>
