@@ -15,27 +15,65 @@ const artikel = Object.entries(import.meta.glob('../../../wiki/anime/*.md', { ea
 const { episodes = [], official = [] } = a.over;
 const otomatis = POSTER_OTOMATIS && a.picture && !a.picture.includes('no_pic') ? a.picture : undefined;
 const poster = a.over.poster === false ? undefined : a.over.poster ?? otomatis;
-const info = [
-  ['Judul', a.title], ['Judul lain', a.synonyms.join(', ')], ['Tipe', a.type], ['Episode', a.episodes || ''], ['Status', a.status],
-  ['Musim', [a.animeSeason?.season, a.animeSeason?.year].filter((x) => x && x !== 'UNDEFINED').join(' ')],
-  ['Studio', a.studios?.join(', ')], ['Produser', a.producers?.join(', ')], ['Tag', a.tags.join(', ')], ['ID provider', a.ids.join(', ')],
-].filter(([, v]) => v);
+const gambar = (url) => POSTER_OTOMATIS && url && !url.includes('no_pic') ? url : undefined;
+const o = a.over;
+const isi = (rows) => rows.filter(([, v]) => v);
+const jepang = o.japaneseTitle ?? a.synonyms.find((t) => /[\u3040-\u30ff]/.test(t));
+const ambil = (p) => a.ids.find((i) => i.startsWith(p + ':'))?.split(':')[1];
+const atas = isi([
+  ['Japanese Title', jepang], ['English Title', o.englishTitle], ['Type', a.type], ['Episodes', a.episodes || ''], ['Status', a.status],
+  ['Season', [a.animeSeason?.season, a.animeSeason?.year].filter((x) => x && x !== 'UNDEFINED').join(' ')],
+  ['Studio', a.studios?.join(', ')], ['Genre', o.genre?.join(', ')],
+]);
+const rinci = isi([
+  ['Original Title', a.title], ['Release Date', o.releaseDate], ['Source', o.source], ['MAL ID', ambil('mal')], ['AniList ID', ambil('anilist')],
+]);
+const NAMA = { 'myanimelist.net': 'MyAnimeList', 'anilist.co': 'AniList', 'anidb.net': 'AniDB', 'kitsu.app': 'Kitsu', 'anime-planet.com': 'Anime-Planet', 'simkl.com': 'Simkl', 'anisearch.com': 'aniSearch', 'livechart.me': 'LiveChart', 'animenewsnetwork.com': 'Anime News Network', 'animecountdown.com': 'AnimeCountdown' };
+const nama = (u) => { const h = new URL(u).hostname.replace(/^www\./, ''); return NAMA[h] ?? h; };
 ---
 <Wiki title={a.title}>
   <h1>{a.title}</h1>
-  {poster && <img class="poster" src={poster} alt={`Poster ${a.title}`} loading="lazy" referrerpolicy="no-referrer" />}
-  <h2>Sinopsis</h2>
+  <div class="atas">
+    {poster && <img class="poster" src={poster} alt={`Poster ${a.title}`} referrerpolicy="no-referrer" />}
+    <div class="kotak"><h2>Information</h2><dl>{atas.map(([k, v]) => <><dt>{k}</dt><dd>{v}</dd></>)}</dl></div>
+  </div>
+
+  <h2>1. Synopsis</h2>
   {artikel ? <artikel.Content /> : <p>Sinopsis belum ditulis.</p>}
-  <h2>Informasi</h2>
-  <div class="tabel"><table>{info.map(([k, v]) => <tr><th>{k}</th><td>{v}</td></tr>)}</table></div>
+
+  <h2>2. Information</h2>
+  <dl>{rinci.map(([k, v]) => <><dt>{k}</dt><dd>{v}</dd></>)}</dl>
+  {a.synonyms.length > 0 && <dl><dt>Alternative Titles</dt><dd>{a.synonyms.join(', ')}</dd></dl>}
+  {a.tags.length > 0 && <dl><dt>Tags</dt><dd><div class="tags" tabindex="0" role="region" aria-label="Daftar tag">{a.tags.join(', ')}</div></dd></dl>}
+
   {(episodes.length > 0 || official.length > 0) && <>
-    <h2>Daftar episode dan sumber resmi</h2>
-    <ul>{official.map((o) => <li><a href={o.url}>{o.name}</a></li>)}</ul>
-    {episodes.length > 0 && <div class="tabel"><table><tr><th>Episode</th><th>Judul</th><th>Rilis</th><th>Sumber resmi</th></tr>
-      {episodes.map((e) => <tr><td>{e.no}</td><td>{e.title}</td><td>{e.date ?? '-'}</td><td>{e.url ? <a href={e.url}>Tonton</a> : '-'}</td></tr>)}</table></div>}
+    <h2>3. Episode List &amp; Download</h2>
+    <ul class="eps">
+      {episodes.map((e) => <li><span class="label">EP {String(e.no).padStart(2, '0')}</span><span>{e.title}{e.url && <> | <a href={e.url}>Sumber resmi</a></>}</span></li>)}
+      {official.map((x) => <li><span class="label">Resmi</span><a href={x.url}>{x.name}</a></li>)}
+    </ul>
   </>}
-  {a.related.length > 0 && <><h2>Anime terkait</h2><ul>{a.related.map(([s, t]) => <li><a href={`${base}/anime/${s}/`}>{t}</a></li>)}</ul></>}
-  <h2>Referensi</h2>
-  <ul>{a.sources.map((u) => <li><a href={u}>{u}</a></li>)}</ul>
+
+  {a.related.length > 0 && <>
+    <h2>5. Related List</h2>
+    <div class="terkait">{a.related.map(([s, t, pic]) => <a href={`${base}/anime/${s}/`}>{gambar(pic) ? <img src={gambar(pic)} alt="" loading="lazy" referrerpolicy="no-referrer" /> : <span class="kosong" />}{t}</a>)}</div>
+  </>}
+
+  <h2>6. References &amp; Sources</h2>
+  <ul>{a.sources.map((u) => <li><a href={u}>{nama(u)}</a></li>)}</ul>
   <p><small>Metadata: cedya77/anime-offline-database {versi}, lanjutan dari manami-project (ODbL 1.0).</small></p>
 </Wiki>
+
+<style>
+  .atas { display:flex; flex-wrap:wrap; gap:1.5rem; align-items:flex-start; }
+  .poster { width:13rem; max-width:100%; }
+  .kotak { flex:1 1 17rem; border:1px solid var(--line); background:var(--side); padding:0 1rem 1rem; }
+  dl { display:grid; grid-template-columns:minmax(7rem,10rem) 1fr; gap:.25rem .75rem; margin:0 0 .75rem; }
+  dt { opacity:.75; } dd { margin:0; min-width:0; }
+  .tags { max-height:7rem; overflow-y:auto; border:1px solid var(--line); background:var(--side); padding:.5rem .6rem; font-size:.875rem; }
+  .eps { list-style:none; padding:0; border:1px solid var(--line); border-bottom:0; background:var(--side); }
+  .eps li { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; padding:.6rem; border-bottom:1px solid var(--line); font-weight:700; }
+  .label { background:var(--link); color:var(--bg); border-radius:3px; padding:0 .4rem; }
+  .terkait { display:grid; grid-template-columns:repeat(auto-fill,minmax(8rem,1fr)); gap:1rem; }
+  .terkait img, .kosong { display:block; width:100%; aspect-ratio:2/3; object-fit:cover; background:var(--side); }
+</style>

@@ -35,7 +35,9 @@ const providerId = (url) => {
 };
 const slugify = (s) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 
-const list = data.map((a) => ({ ...a, ids: a.sources.map(providerId).filter(Boolean) }));
+// Label seksual dan sensitif tidak ditampilkan dan tidak bisa dicari
+const BLOKIR = /porn|hentai|\bsex|loli|shota|breast|nudity|nude|aphrodisiac|prostitut|red-light|concubin|rape|incest|erotic|ecchi|fetish|panty|pantsu|masturbat|suicide|self-harm/i;
+const list = data.map((a) => ({ ...a, tags: a.tags.filter((t) => !BLOKIR.test(t)), ids: a.sources.map(providerId).filter(Boolean) }));
 const hitung = {};
 for (const a of list) { a.base = slugify(a.title) || 'anime'; hitung[a.base] = (hitung[a.base] ?? 0) + 1; }
 const dipakai = new Set();
@@ -47,7 +49,7 @@ for (const a of list) {
   dipakai.add(s); a.slug = s; delete a.base;
 }
 const bySource = new Map(list.flatMap((a) => a.sources.map((u) => [u, a])));
-for (const a of list) a.related = [...new Set(a.relatedAnime.map((u) => bySource.get(u)).filter((b) => b && b !== a))].map((b) => [b.slug, b.title]);
+for (const a of list) a.related = [...new Set(a.relatedAnime.map((u) => bySource.get(u)).filter((b) => b && b !== a))].map((b) => [b.slug, b.title, b.picture]);
 
 const ids = {}, tags = {};
 list.forEach((a, n) => {
