@@ -1,0 +1,46 @@
+---
+import Wiki from '../layouts/Wiki.astro';
+---
+<Wiki title="Pencarian">
+  <h1>Pencarian</h1>
+  <p>Ketik judul, ID (<code>mal:1</code> atau <code>1</code>), URL provider, atau <code>tag:action</code>.</p>
+  <p id="status">Memuat…</p>
+  <ul id="hasil"></ul>
+</Wiki>
+<script>
+  const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+  const get = (f: string) => fetch(`${base}/search/${f}.json`).then((r) => { if (!r.ok) throw new Error(); return r.json(); });
+  const q = (new URLSearchParams(location.search).get('q') ?? '').trim();
+  const status = document.getElementById('status')!;
+  const HOST: Record<string, string> = { 'myanimelist.net':'mal', 'anilist.co':'anilist', 'anidb.net':'anidb', 'kitsu.app':'kitsu', 'kitsu.io':'kitsu', 'anime-planet.com':'animeplanet', 'simkl.com':'simkl' };
+  async function cari() {
+    if (!q) return void (status.textContent = 'Masukkan kata kunci di kotak pencarian.');
+    const index: any[] = await get('index');
+    let nomor: number[] = [];
+    let kunci = q.toLowerCase();
+    if (/^https?:\/\//.test(kunci)) {
+      const u = new URL(q);
+      const p = HOST[u.hostname.replace(/^www\./, '')];
+      const bagian = u.pathname.split('/').filter(Boolean);
+      // MAL dan AniList menaruh judul setelah ID
+      const id = bagian.find((x) => /^\d+$/.test(x)) ?? bagian.pop();
+      kunci = `${p}:${id}`;
+    }
+    if (kunci.startsWith('tag:')) nomor = (await get('tags'))[kunci.slice(4).trim()] ?? [];
+    else if (/^[a-z]+:[\w-]+$/.test(kunci) || /^\d+$/.test(kunci)) {
+      const ids = await get('ids');
+      nomor = /^\d+$/.test(kunci) ? Object.keys(ids).filter((k) => k.endsWith(`:${kunci}`)).flatMap((k) => ids[k]) : ids[kunci] ?? [];
+    }
+    if (!nomor.length && !kunci.startsWith('tag:')) index.forEach((a, n) => { if (`${a[1]}|${a[2]}`.toLowerCase().includes(q.toLowerCase())) nomor.push(n); });
+    nomor = [...new Set(nomor)];
+    status.textContent = `${nomor.length} hasil untuk "${q}"${nomor.length > 100 ? ', 100 pertama ditampilkan' : ''}`;
+    for (const n of nomor.slice(0, 100)) {
+      const [slug, judul, , tahun, tipe] = index[n];
+      const li = document.createElement('li');
+      const a = Object.assign(document.createElement('a'), { href: `${base}/anime/${slug}/`, textContent: judul });
+      li.append(a, ` (${[tipe, tahun].filter(Boolean).join(', ')})`);
+      document.getElementById('hasil')!.append(li);
+    }
+  }
+  cari().catch(() => (status.textContent = 'Pencarian gagal dimuat. Muat ulang halaman.'));
+</script>

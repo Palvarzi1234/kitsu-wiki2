@@ -1,4 +1,10 @@
 ---
+import Wiki from '../layouts/Wiki.astro';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-return Astro.redirect(`${base}/komunitas/`);
 ---
+<Wiki title="Halaman utama">
+  <h1>Selamat datang di Kitsu-Wiki</h1>
+  <p>Wiki komunitas dan arsip anime. Gunakan kotak pencarian di atas.</p>
+  <h2>Jelajahi tag</h2>
+  <ul>{['action','comedy','drama','fantasy','romance','school','slice of life'].map((t) => <li><a href={`${base}/cari/?q=${encodeURIComponent('tag:' + t)}`}>{t}</a></li>)}</ul>
+</Wiki>

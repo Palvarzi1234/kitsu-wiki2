@@ -1,0 +1,36 @@
+---
+import { readFileSync } from 'node:fs';
+import Wiki from '../../layouts/Wiki.astro';
+export function getStaticPaths() {
+  const list = JSON.parse(readFileSync('database/indexes/anime.json'));
+  const batas = Number(process.env.BATAS_HALAMAN) || list.length;
+  return list.slice(0, batas).map((a) => ({ params: { slug: a.slug }, props: { a } }));
+}
+const { a } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const artikel = Object.entries(import.meta.glob('../../../wiki/anime/*.md', { eager: true })).find(([p]) => p.endsWith(`/${a.slug}.md`))?.[1];
+const { poster, episodes = [], official = [] } = a.over;
+const info = [
+  ['Judul', a.title], ['Judul lain', a.synonyms.join(', ')], ['Tipe', a.type], ['Episode', a.episodes || ''], ['Status', a.status],
+  ['Musim', [a.animeSeason?.season, a.animeSeason?.year].filter((x) => x && x !== 'UNDEFINED').join(' ')],
+  ['Studio', a.studios?.join(', ')], ['Produser', a.producers?.join(', ')], ['Tag', a.tags.join(', ')], ['ID provider', a.ids.join(', ')],
+].filter(([, v]) => v);
+---
+<Wiki title={a.title}>
+  <h1>{a.title}</h1>
+  {poster && <img class="poster" src={poster} alt={`Poster ${a.title}`} />}
+  <h2>Sinopsis</h2>
+  {artikel ? <artikel.Content /> : <p>Sinopsis belum ditulis.</p>}
+  <h2>Informasi</h2>
+  <div class="tabel"><table>{info.map(([k, v]) => <tr><th>{k}</th><td>{v}</td></tr>)}</table></div>
+  {(episodes.length > 0 || official.length > 0) && <>
+    <h2>Daftar episode dan sumber resmi</h2>
+    <ul>{official.map((o) => <li><a href={o.url}>{o.name}</a></li>)}</ul>
+    {episodes.length > 0 && <div class="tabel"><table><tr><th>Episode</th><th>Judul</th><th>Rilis</th><th>Sumber resmi</th></tr>
+      {episodes.map((e) => <tr><td>{e.no}</td><td>{e.title}</td><td>{e.date ?? '-'}</td><td>{e.url ? <a href={e.url}>Tonton</a> : '-'}</td></tr>)}</table></div>}
+  </>}
+  {a.related.length > 0 && <><h2>Anime terkait</h2><ul>{a.related.map(([s, t]) => <li><a href={`${base}/anime/${s}/`}>{t}</a></li>)}</ul></>}
+  <h2>Referensi</h2>
+  <ul>{a.sources.map((u) => <li><a href={u}>{u}</a></li>)}</ul>
+  <p><small>Metadata: manami-project/anime-offline-database 2026-27.</small></p>
+</Wiki>

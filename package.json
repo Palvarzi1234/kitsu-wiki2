@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build"
+    "build": "node scripts/import-upstream.mjs && astro build"
   },
   "dependencies": {
     "astro": "^6.4.8"
