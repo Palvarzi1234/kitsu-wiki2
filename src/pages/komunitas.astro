@@ -1,0 +1,49 @@
+---
+const repo = `https://github.com/${process.env.GITHUB_REPOSITORY ?? 'pemilik/kitsu-wiki'}`;
+const form = (file) => `${repo}/issues/new?template=${file}.yml`;
+const aksi = [
+  ['Minta anime', 'Anime yang kamu cari belum ada.', form('1-anime-request')],
+  ['Koreksi data', 'Judul, episode, studio, atau relasi keliru.', form('2-koreksi-metadata')],
+  ['Laporkan tautan', 'Tautan mati, salah, atau melanggar hak cipta.', form('3-tautan-rusak')],
+  ['Usulkan perbaikan', 'Artikel, navigasi, atau fitur baru.', form('4-usulan-wiki')],
+];
+---
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portal komunitas Kitsu-Wiki</title>
+</head>
+<body>
+  <header><strong>Kitsu-Wiki</strong></header>
+  <div class="wrap">
+    <nav aria-label="Komunitas">
+      <a href={`${repo}/issues`}>Semua pengajuan</a>
+      <a href={`${repo}/discussions`}>Diskusi</a>
+      <a href={`${repo}/blob/main/CONTRIBUTING.md`}>Panduan kontribusi</a>
+      <a href={`${repo}/blob/main/CODE_OF_CONDUCT.md`}>Kode etik</a>
+    </nav>
+    <main>
+      <h1>Portal komunitas</h1>
+      <p>Bantu lengkapi arsip anime ini. Kirim pengajuan lewat GitHub, lalu admin akan memeriksanya.</p>
+      <dl>
+        {aksi.map(([nama, ket, url]) => (<><dt><a href={url}>{nama}</a></dt><dd>{ket}</dd></>))}
+      </dl>
+    </main>
+  </div>
+</body>
+</html>
+
+<style>
+  :root { color-scheme: light dark; --bg: light-dark(#fff, #16181d); --ink: light-dark(#202122, #e6e6e6); --link: light-dark(#8a3b00, #ffb066); --line: light-dark(#c8ccd1, #3a3f47); --side: light-dark(#f3f4f6, #1f2229); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+  header { padding: .75rem 1rem; border-bottom: 3px solid var(--link); font: 1.4rem Georgia, serif; }
+  .wrap { display: flex; flex-wrap: wrap; }
+  nav { flex: 1 0 12rem; background: var(--side); padding: 1rem; }
+  nav a { display: block; padding: .25rem 0; }
+  main { flex: 999 1 20rem; padding: 1rem 1.5rem; max-width: 42rem; }
+  h1 { font: 2rem Georgia, serif; border-bottom: 1px solid var(--line); }
+  a { color: var(--link); }
+  dt { font-weight: 700; margin-top: 1rem; }
+  dd { margin: 0; }
+</style>
