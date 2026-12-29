@@ -3,6 +3,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 1' # setiap Senin 10.00 WIB
+env:
+  GITHUB_TOKEN: ${{ github.token }}
 permissions:
   contents: read
   pages: write
